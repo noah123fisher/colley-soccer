@@ -445,6 +445,12 @@ select{font-size:clamp(16px,1.2vw,21px)!important}
   main.band>.wrap.grid>aside.panel .g .mini{margin-top:auto!important}
   main.band>.wrap.grid>section>.board{margin-bottom:18px!important}
 }
+/* Mobile odds chips use compact, content-box-safe sizing so every percentage remains visible. */
+@media(max-width:760px){
+  main.band>.wrap.grid>aside.panel .g .mini{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;overflow:hidden!important}
+  main.band>.wrap.grid>aside.panel .g .mini i{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:2px 2px 2px 14px!important;font-size:clamp(8px,2.6vw,13px)!important;line-height:1.2!important;letter-spacing:-.02em!important}
+  main.band>.wrap.grid>aside.panel .g .mini i::before{width:8px!important;height:8px!important;left:3px!important;top:calc(50% - 4px)!important}
+}
 </style>
 </head>
 <body>
