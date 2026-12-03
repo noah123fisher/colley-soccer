@@ -445,12 +445,25 @@ select{font-size:clamp(16px,1.2vw,21px)!important}
   main.band>.wrap.grid>aside.panel .g .mini{margin-top:auto!important}
   main.band>.wrap.grid>section>.board{margin-bottom:18px!important}
 }
-/* Mobile odds chips use compact, content-box-safe sizing so every percentage remains visible. */
+/* Give each odds tile a dedicated dot slot and a flexible text slot. */
+.mini{min-width:0}
+.mini i{font-style:normal}
+.mini i>span{display:block;min-width:0;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:760px){
-  main.band>.wrap.grid>aside.panel .g .mini{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;overflow:hidden!important}
-  main.band>.wrap.grid>aside.panel .g .mini i{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:2px 2px 2px 14px!important;font-size:clamp(8px,2.6vw,13px)!important;line-height:1.2!important;letter-spacing:-.02em!important}
-  main.band>.wrap.grid>aside.panel .g .mini i::before{width:8px!important;height:8px!important;left:3px!important;top:calc(50% - 4px)!important}
+  main.band>.wrap.grid>aside.panel .games{padding-bottom:6px!important}
+  main.band>.wrap.grid>aside.panel .g .mini{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;width:100%!important;overflow:visible!important}
+  main.band>.wrap.grid>aside.panel .g .mini i{box-sizing:border-box!important;display:grid!important;grid-template-columns:8px minmax(0,1fr)!important;align-items:center!important;column-gap:2px!important;width:100%!important;min-width:0!important;padding:0 3px!important;font-size:clamp(8px,2.8vw,13px)!important;line-height:1!important;letter-spacing:-.035em!important;white-space:nowrap!important;overflow:hidden!important}
+  main.band>.wrap.grid>aside.panel .g .mini i::before{position:static!important;display:block!important;width:8px!important;height:8px!important;transform:none!important}
+  main.band>.wrap.grid>aside.panel .g .mini i>span{font-size:inherit!important;line-height:1!important;letter-spacing:inherit!important}
 }
+/* Stable two-line name slots prevent mobile browser-chrome resizing from shifting the board. */
+.team-heads{align-items:stretch!important}
+.team-head{display:flex;flex-direction:column;align-items:center;min-width:0}
+.team-head .name{display:grid;place-items:center;min-height:2.04em;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}
+.team-heads.is-changing .team-head .name,
+.team-heads.is-changing .team-head .rate{animation:team-details-in 260ms ease-out both}
+@keyframes team-details-in{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.team-heads.is-changing .team-head .name,.team-heads.is-changing .team-head .rate{animation:none!important}}
 </style>
 </head>
 <body>
@@ -598,38 +611,22 @@ function fillGames(pickIdx){
   $('games').innerHTML = list.map((m,i)=>{
     const p = strength(m,0,0);
     return `<button class="g" data-i="${i}" aria-pressed="false"><span class="t">${esc(m.home)} vs ${esc(m.away)}</span><span class="d">${new Date(m.date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase()}</span>
-      <span class="mini" aria-hidden="true"><i>${pct(p[0])}</i><i>${pct(p[1])}</i><i>${pct(p[2])}</i></span></button>`;
+      <span class="mini" aria-hidden="true"><i><span>${pct(p[0])}</span></i><i><span>${pct(p[1])}</span></i><i><span>${pct(p[2])}</span></i></span></button>`;
   }).join('');
   select(Math.min(pickIdx||0, list.length-1), true);
 }
-function alignTeamNameHeights(){
-  const home = $('hName'), away = $('aName');
-  if (!home || !away) return;
-  for (const el of [home,away]) { el.style.minHeight = ''; el.style.maxWidth = ''; }
-  requestAnimationFrame(()=>{
-    const lineCount = el => {
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || el.getBoundingClientRect().height;
-      return Math.max(1, Math.round(el.getBoundingClientRect().height / lh));
-    };
-    const hLines = lineCount(home), aLines = lineCount(away);
-    if (hLines !== aLines) {
-      const shorter = hLines < aLines ? home : away;
-      shorter.style.maxWidth = '80%';
-      shorter.style.marginLeft = 'auto';
-      shorter.style.marginRight = 'auto';
-    }
-    requestAnimationFrame(()=>{
-      const height = Math.max(home.getBoundingClientRect().height, away.getBoundingClientRect().height);
-      home.style.minHeight = height + 'px'; away.style.minHeight = height + 'px';
-    });
-  });
+function animateTeamDetails(){
+  const heads = document.querySelector('.team-heads');
+  if (!heads) return;
+  heads.classList.remove('is-changing');
+  void heads.offsetWidth;
+  heads.classList.add('is-changing');
 }
-window.addEventListener('resize', alignTeamNameHeights);
 function select(i, fresh){
   const list = rows(); cur = list[i];
   document.querySelectorAll('.g').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.i===i)));
   if (fresh!=='keep'){ Object.assign(st,{hg:0,ag:0,hr:0,ar:0,min:0,reveal:false}); $('minute').value=0; }
-  $('hName').textContent = cur.home; $('aName').textContent = cur.away; alignTeamNameHeights();
+  $('hName').textContent = cur.home; $('aName').textContent = cur.away; animateTeamDetails();
   $('hRate').innerHTML = 'Rating:&nbsp;<strong>' + cur.rh.toFixed(3) + '</strong>';
   $('aRate').innerHTML = 'Rating:&nbsp;<strong>' + cur.ra.toFixed(3) + '</strong>';
   $('lH').textContent = cur.home + ' win'; $('lA').textContent = cur.away + ' win';
